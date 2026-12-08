@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TroopKit Mobile
 // @description  Unofficial. Makes TroopKit easy to use on a phone: event cards, big sign-up buttons, folded rosters.
-// @version      1.3
+// @version      1.4
 // @author       vspayce
 // @homepageURL  https://github.com/vspayce/troopkit-mobile
 // @updateURL    https://raw.githubusercontent.com/vspayce/troopkit-mobile/main/troopkit-mobile.user.js
@@ -158,13 +158,15 @@
            '&input=text&text=' + encodeURIComponent(JSON.stringify(data));
   }
 
+  // TroopKit fills parts of its pages in after they load, so this runs again whenever the page changes.
+  function enhance() {
   // ---------- 3. Event tables (Home "My Events" and Events list) -> cards ----------
   document.querySelectorAll('table').forEach(tbl => {
     const head = tbl.rows[0];
     if (!head) return;
     const labels = [...head.cells].map(c => txt(c).toLowerCase());
     const iEvent = labels.indexOf('event'), iStatus = labels.indexOf('status');
-    if (iEvent < 0 || iStatus < 0) return;
+    if (iEvent < 0 || iStatus < 0 || tbl.classList.contains('tkm-hidden')) return;
     const iStart = labels.indexOf('start'), iRet = labels.indexOf('return');
     const iGroup = labels.findIndex(l => l.startsWith('planning'));
     const iCoord = labels.findIndex(l => l.includes('coordinator'));
@@ -193,7 +195,7 @@
 
   // ---------- 4. Home page: fold the big month calendar ----------
   const cal = document.getElementById('cal');
-  if (cal) {
+  if (cal && !cal.closest('details.tkm-fold')) {
     const d = el('details', 'tkm-fold');
     d.appendChild(el('summary', '', 'Month calendar'));
     cal.parentNode.insertBefore(d, cal);
@@ -206,7 +208,7 @@
     const regLinks = [...document.querySelectorAll('a[href*="multieventregister.php"]')];
     const firstCtab = document.querySelector('table.ctab');
     let rosterBlock = null;
-    if (firstCtab) {
+    if (firstCtab && !firstCtab.closest('details.tkm-fold')) {
       // the outer table that holds every patrol's roster
       rosterBlock = firstCtab.parentElement.closest('table');
       while (rosterBlock && rosterBlock.parentElement.closest('table') &&
@@ -218,7 +220,7 @@
       }
     }
 
-    if (regLinks.length) {
+    if (regLinks.length && !document.querySelector('.tkm-signup')) {
       const box = el('div', 'tkm-signup');
       box.appendChild(el('div', 'tkm-card-title', 'Sign up'));
       regLinks.forEach(a => {
@@ -287,7 +289,7 @@
       // Put the long permission/waiver text in a scrolling box (still readable, just shorter)
       const ph = form.querySelector('[name=ph]');
       const pEl = ph && ph.closest('p');
-      if (pEl) {
+      if (pEl && !pEl.querySelector('.tkm-waiver')) {
         const nodes = [...pEl.childNodes];
         const first = nodes.findIndex(n => /I understand/.test(n.textContent));
         let end = nodes.findIndex(n => n === ph || (n.contains && n.contains(ph)));
@@ -300,4 +302,9 @@
       }
     }
   }
+  }
+  enhance();
+  let tkmTimer;
+  new MutationObserver(() => { clearTimeout(tkmTimer); tkmTimer = setTimeout(enhance, 80); })
+    .observe(document.body, { childList: true, subtree: true });
 })();
