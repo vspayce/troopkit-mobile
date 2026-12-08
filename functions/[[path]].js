@@ -64,12 +64,9 @@ export async function onRequest(context) {
       element(el) {
         el.prepend('<meta name="viewport" content="width=device-width, initial-scale=1">' +
                    '<meta name="apple-mobile-web-app-capable" content="yes">' +
-                   '<meta name="apple-mobile-web-app-title" content="Troop 2 & 7">', { html: true });
-      }
-    })
-    .on('body', {
-      element(el) {
-        el.append(`<script src="${SCRIPT_PATH}"></script>`, { html: true });
+                   '<meta name="apple-mobile-web-app-title" content="Troop 2 & 7">' +
+                   // defer: run only after the whole page has loaded (TroopKit's HTML has content after </body>)
+                   `<script defer src="${SCRIPT_PATH}"></script>`, { html: true });
       }
     })
     .transform(response);
