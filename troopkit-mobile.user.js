@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TroopKit Mobile
 // @description  Unofficial. Makes TroopKit easy to use on a phone: event cards, big sign-up buttons, folded rosters.
-// @version      1.4
+// @version      1.5
 // @author       vspayce
 // @homepageURL  https://github.com/vspayce/troopkit-mobile
 // @updateURL    https://raw.githubusercontent.com/vspayce/troopkit-mobile/main/troopkit-mobile.user.js
@@ -45,6 +45,11 @@
     .tkm #inst { font-size:15px; }
     .tkm #top5 { margin:0 !important; padding:4px 10px 24px !important; text-align:left; }
     .tkm #top5 > p:first-child { display:none; }
+    .tkm #top5 { top:0 !important; }
+    .tkm #top0 table, .tkm #top0 tbody, .tkm #top0 tr, .tkm #top0 td { display:block; width:100% !important; max-width:100vw; }
+    .tkm #top0 center { max-width:100vw; box-sizing:border-box; }
+    .tkm span.nop { display:block; white-space:normal; max-width:100%; }
+    .tkm iframe#dataframe { height:0 !important; border:0 !important; }
     .tkm .tkm-btn, .tkm .tkm-card a { text-decoration:none !important; }
     .tkm-waiver { max-height:220px; overflow:auto; font-size:13px; background:#fff; border:1px solid #ccc; border-radius:10px; padding:8px 10px; margin:8px 0 12px; }
 
