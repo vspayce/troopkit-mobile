@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TroopKit Mobile
 // @description  Unofficial. Makes TroopKit easy to use on a phone: event cards, big sign-up buttons, folded rosters.
-// @version      1.2
+// @version      1.3
 // @author       vspayce
 // @homepageURL  https://github.com/vspayce/troopkit-mobile
 // @updateURL    https://raw.githubusercontent.com/vspayce/troopkit-mobile/main/troopkit-mobile.user.js
@@ -83,11 +83,12 @@
     const title = (document.querySelector('meta[name="apple-mobile-web-app-title"]') || {}).content || 'TroopKit';
     const wrap = document.createElement('div');
     wrap.className = 'tkm-login';
-    wrap.innerHTML = `<h1>${title.replace(/[&<>"]/g, '')}</h1><p>Sign in with your TroopKit access code, or your username and password.</p>`;
+    wrap.innerHTML = `<h1>${title.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</h1><p>Sign in with your TroopKit access code, or your username and password.</p>`;
     const lost = document.querySelector('a[href*="lostpass"]');
     wrap.appendChild(loginForm);
     if (lost) { const p = document.createElement('p'); p.className = 'tkm-lost'; p.appendChild(lost); lost.textContent = 'Lost your code?'; wrap.appendChild(p); }
     [...document.body.children].forEach(ch => { if (ch.tagName !== 'SCRIPT') ch.style.display = 'none'; });
+    loginForm.querySelectorAll('tr').forEach(tr => { if (/REGISTER|request your access/i.test(tr.textContent)) tr.remove(); });
     document.body.prepend(wrap);
     const lcss = document.createElement('style');
     lcss.textContent = `
@@ -96,7 +97,7 @@
       .tkm-login p { color:#555; margin:0 0 20px; }
       .tkm-login table, .tkm-login tbody, .tkm-login tr, .tkm-login td { display:block; width:100% !important; text-align:left !important; }
       .tkm-login td { padding:2px 0; font-weight:600; }
-      .tkm-login input[type=text], .tkm-login input[type=password] { font-size:18px; padding:12px; margin-bottom:10px; }
+      .tkm-login input[type=text], .tkm-login input[type=password] { width:100%; box-sizing:border-box; border:1px solid #aaa; border-radius:8px; font-size:18px; padding:12px; margin-bottom:10px; }
       .tkm-login input[type=submit] { display:block; width:100%; font-size:19px; font-weight:700; padding:14px; margin:14px 0 0; background:#5b5b3c; color:#fff; border:none; border-radius:12px; }
       .tkm-login .tkm-lost { margin-top:20px; text-align:center; }
       .tkm-login .tkm-lost a { color:#5b5b3c; font-weight:600; }`;
