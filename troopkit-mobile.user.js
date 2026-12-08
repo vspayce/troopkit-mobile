@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TroopKit Mobile
 // @description  Unofficial. Makes TroopKit easy to use on a phone: event cards, big sign-up buttons, folded rosters.
-// @version      1.1
+// @version      1.2
 // @author       vspayce
 // @homepageURL  https://github.com/vspayce/troopkit-mobile
 // @updateURL    https://raw.githubusercontent.com/vspayce/troopkit-mobile/main/troopkit-mobile.user.js
@@ -16,7 +16,8 @@
 (function () {
   'use strict';
   if (window.top !== window.self) return;          // leave TroopKit's hidden data frames alone
-  if (!/\/(profile3|events3|qm|comms)\//.test(location.pathname)) return;  // only signed-in pages
+  const loginForm = document.getElementById('logon');   // TroopKit's sign-in box
+  if (!loginForm && !/\/(profile3|events3|qm|comms)\//.test(location.pathname)) return;  // only signed-in pages and the sign-in page
   if (document.documentElement.dataset.tkm) return;
   document.documentElement.dataset.tkm = '1';
 
@@ -76,6 +77,32 @@
   style.textContent = css;
   document.head.appendChild(style);
   document.body.classList.add('tkm');
+
+  // ---------- Sign-in page: just the sign-in box, big and centered ----------
+  if (loginForm) {
+    const title = (document.querySelector('meta[name="apple-mobile-web-app-title"]') || {}).content || 'TroopKit';
+    const wrap = document.createElement('div');
+    wrap.className = 'tkm-login';
+    wrap.innerHTML = `<h1>${title.replace(/[&<>"]/g, '')}</h1><p>Sign in with your TroopKit access code, or your username and password.</p>`;
+    const lost = document.querySelector('a[href*="lostpass"]');
+    wrap.appendChild(loginForm);
+    if (lost) { const p = document.createElement('p'); p.className = 'tkm-lost'; p.appendChild(lost); lost.textContent = 'Lost your code?'; wrap.appendChild(p); }
+    [...document.body.children].forEach(ch => { if (ch.tagName !== 'SCRIPT') ch.style.display = 'none'; });
+    document.body.prepend(wrap);
+    const lcss = document.createElement('style');
+    lcss.textContent = `
+      .tkm-login { max-width:420px; margin:0 auto; padding:48px 20px; }
+      .tkm-login h1 { font-size:28px; margin:0 0 6px; color:#3d3d1f; }
+      .tkm-login p { color:#555; margin:0 0 20px; }
+      .tkm-login table, .tkm-login tbody, .tkm-login tr, .tkm-login td { display:block; width:100% !important; text-align:left !important; }
+      .tkm-login td { padding:2px 0; font-weight:600; }
+      .tkm-login input[type=text], .tkm-login input[type=password] { font-size:18px; padding:12px; margin-bottom:10px; }
+      .tkm-login input[type=submit] { display:block; width:100%; font-size:19px; font-weight:700; padding:14px; margin:14px 0 0; background:#5b5b3c; color:#fff; border:none; border-radius:12px; }
+      .tkm-login .tkm-lost { margin-top:20px; text-align:center; }
+      .tkm-login .tkm-lost a { color:#5b5b3c; font-weight:600; }`;
+    document.head.appendChild(lcss);
+    return;
+  }
 
   // ---------- helpers ----------
   const txt = el => (el ? el.textContent.replace(/ /g, ' ').replace(/\s+/g, ' ').trim() : '');
