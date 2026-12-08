@@ -36,3 +36,12 @@ The first time, allow Safari to open Shortcuts and let the shortcut use your cal
 
 - This only changes how pages look on your own phone. It doesn't change anything on TroopKit or for anyone else.
 - If TroopKit changes its pages, parts of this may stop working. Please open an issue if they do.
+## No-install version for a whole troop
+
+The `functions/` folder is a small Cloudflare Pages site that passes every page between the parent's phone and TroopKit and adds this layout on the way. Parents just open one link, in any browser, and sign in as usual. Nothing is stored: sign-ins and cookies go straight through to TroopKit.
+
+To run your own: create a Cloudflare Pages project from this repo with
+- Build command: `mkdir -p public/_tkm && cp troopkit-mobile.user.js public/_tkm/troopkit-mobile.js`
+- Build output directory: `public`
+
+It's best run by the troop itself, under the troop's own account and domain.
