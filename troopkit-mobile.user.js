@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TroopKit Mobile
 // @description  Unofficial. Makes TroopKit easy to use on a phone: event cards, big sign-up buttons, folded rosters.
-// @version      1.6
+// @version      1.7
 // @author       vspayce
 // @homepageURL  https://github.com/vspayce/troopkit-mobile
 // @updateURL    https://raw.githubusercontent.com/vspayce/troopkit-mobile/main/troopkit-mobile.user.js
@@ -51,6 +51,13 @@
     .tkm span.nop { display:block; white-space:normal; max-width:100%; }
     .tkm iframe#dataframe { height:0 !important; border:0 !important; }
     .tkm-reg table { table-layout:fixed; }
+    .tkm-actions { display:flex; gap:6px; align-items:flex-start; }
+    .tkm-cal { position:relative; display:inline-block; }
+    .tkm-cal > summary { list-style:none; cursor:pointer; }
+    .tkm-cal > summary::-webkit-details-marker { display:none; }
+    .tkm-cal-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:30; background:#fff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,.25); padding:6px; min-width:180px; }
+    .tkm-cal-menu a { display:block; padding:11px 12px; border-radius:8px; color:#3d3d1f !important; font-weight:600; text-decoration:none !important; }
+    .tkm-cal-menu a:active { background:#f1f1e4; }
     .tkm-reg input, .tkm-reg hr, .tkm-waiver { max-width:100%; box-sizing:border-box; }
     .tkm .tkm-btn, .tkm .tkm-card a { text-decoration:none !important; }
     .tkm-waiver { max-height:220px; overflow:auto; font-size:13px; background:#fff; border:1px solid #ccc; border-radius:10px; padding:8px 10px; margin:8px 0 12px; }
@@ -131,38 +138,16 @@
     return sd === ed || !end ? `${start}${end ? ' – ' + end.split(' ')[1] : ''}` : `${start} → ${end}`;
   }
 
-  // "Add" sends the event to the iPhone Shortcut named "Add Troop Event",
-  // which asks which calendar to put it in.
-  const SHORTCUT_NAME = 'Add Troop Event';
-  function fmtDate(d) {
-    const date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    return `${date} ${time}`.replace(/[\u202f\u00a0]/g, ' ');
-  }
-  function parseGDate(s) {           // 20261212T163000Z -> Date
-    const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z?$/.exec(s || '');
-    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : null;
-  }
-  function shortcutUrl(row, eventLink) {
-    const g = row.querySelector('a[href*="google.com/calendar"]');
-    if (!g) return '';
-    let q;
-    try { q = new URL(g.href).searchParams; } catch (e) { return ''; }
-    const [s, e] = (q.get('dates') || '').split('/');
-    const start = parseGDate(s), end = parseGDate(e);
-    if (!start) return '';
-    const tmp = document.createElement('div');
-    tmp.innerHTML = (q.get('details') || '').replace(/<br\s*\/?>/gi, '\n');
-    const eventPage = new URL(eventLink.getAttribute('href'), location.href).href;
-    const data = {
-      title: q.get('text') || txt(eventLink),
-      start: fmtDate(start),
-      end: fmtDate(end || start),
-      location: q.get('location') || '',
-      notes: (tmp.textContent.trim() + '\n\nTroopKit: ' + eventPage).trim()
-    };
-    return 'shortcuts://run-shortcut?name=' + encodeURIComponent(SHORTCUT_NAME) +
-           '&input=text&text=' + encodeURIComponent(JSON.stringify(data));
+  // "Add" opens a small menu with the same calendar choices TroopKit offers on each event
+  const CAL_CHOICES = [['Apple / iPhone', 'cal.php?t=2'], ['Google', 'google.com/calendar'], ['Outlook', 'calendar.live.com'], ['Yahoo', 'calendar.yahoo.com']];
+  function calMenu(row) {
+    const links = CAL_CHOICES.map(([label, part]) => {
+      const a = row.querySelector(`a[href*="${part}"]`);
+      if (!a) return '';
+      const outside = /^https?:/i.test(a.getAttribute('href')) ? ' target="_blank" rel="noopener"' : '';
+      return `<a href="${esc(a.getAttribute('href'))}"${outside}>${label}</a>`;
+    }).join('');
+    return links ? `<details class="tkm-cal"><summary class="tkm-btn light">📅 Add</summary><div class="tkm-cal-menu">${links}</div></details> ` : '';
   }
 
   // TroopKit fills parts of its pages in after they load, so this runs again whenever the page changes.
@@ -182,7 +167,6 @@
       const c = r.cells;
       const a = c[iEvent] && c[iEvent].querySelector('a');
       if (!a) return;
-      const addUrl = shortcutUrl(r, a);
       const start = iStart >= 0 ? txt(c[iStart]) : '';
       const ret = iRet >= 0 ? txt(c[iRet]) : '';
       const who = [iGroup >= 0 ? txt(c[iGroup]) : '', iCoord >= 0 ? txt(c[iCoord]) : ''].filter(Boolean).join(' · ');
@@ -191,7 +175,7 @@
         <a href="${a.getAttribute('href')}" style="text-decoration:none"><div class="tkm-card-title">${esc(txt(a))}</div></a>
         <div class="tkm-card-sub">${esc(fmtWhen(start, ret))}${who ? '<br>' + esc(who) : ''}</div>
         <div class="tkm-row">${statusPill(txt(c[iStatus]))}
-          <span>${addUrl ? `<a class="tkm-btn light" href="${addUrl}">📅 Add</a> ` : ''}<a class="tkm-btn" href="${a.getAttribute('href')}">Open</a></span>
+          <span class="tkm-actions">${calMenu(r)}<a class="tkm-btn" href="${a.getAttribute('href')}">Open</a></span>
         </div>`;
       list.appendChild(card);
     });
